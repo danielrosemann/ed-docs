@@ -8,8 +8,9 @@ import {
 } from './editor/motions';
 import {applySubstitute, dispatchCommand, type PendingConfirm} from './editor/commands';
 import {
-  clearLibrary, createDocument, pushSnapshot, pushTape, readAch, readGolf, readLibrary,
-  readSettings, readSnapshots, readTape, writeAch, writeGolf, writeLibrary, writeSettings,
+  clearLibrary, createDocument, mergeBackup, parseBackup, pushSnapshot, pushTape, readAch, readGolf,
+  readLibrary, readSettings, readSnapshots, readTape, serializeBackup, writeAch, writeGolf,
+  writeLibrary, writeSettings,
   type Settings,
 } from './lib/storage';
 import {clerkEmpty, clerkError, clerkQuitDirty, clerkWrite} from './lib/clerk';
@@ -52,6 +53,7 @@ function App() {
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const commandRef = useRef<HTMLInputElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
+  const backupRef = useRef<HTMLInputElement>(null);
   const undoRef = useRef(createUndoStack());
   const registerRef = useRef<{unnamed: string}>({unnamed: ''});
   const pendingOpRef = useRef<{op: 'd' | 'y' | 'g'; count: string} | null>(null);
@@ -1000,6 +1002,33 @@ function App() {
     }
   };
 
+  const exportBackup = () => {
+    const blob = new Blob([serializeBackup(documents)], {type: 'application/json;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const link = window.document.createElement('a');
+    link.href = url;
+    link.download = `ed-docs-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    setStatus(`Backup exported (${documents.length} ${documents.length === 1 ? 'document' : 'documents'}).`);
+  };
+
+  const importBackup = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const merged = mergeBackup(documents, parseBackup(await file.text()));
+      if (!persist(merged.documents)) return;
+      const parts = [`${merged.added} added`];
+      if (merged.conflictCopies > 0) parts.push(`${merged.conflictCopies} conflict ${merged.conflictCopies === 1 ? 'copy' : 'copies'} kept, nothing overwritten`);
+      if (merged.skippedIdentical > 0) parts.push(`${merged.skippedIdentical} identical skipped`);
+      setStatus(`Backup restored: ${parts.join(', ')}.`);
+    } catch (error) {
+      setFailure(`Could not restore backup ${file.name}: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      if (backupRef.current) backupRef.current.value = '';
+    }
+  };
+
   const removeDocument = (document: DocumentRecord) => {
     if (activeId === document.id && !canLeaveEditor()) return;
     if (!window.confirm(`Delete "${document.title}" from this browser?`)) return;
@@ -1072,6 +1101,19 @@ function App() {
           <button className="button button-outline import-button" onClick={() => importRef.current?.click()}>
             Import Markdown
           </button>
+          <button className="button button-outline import-button" onClick={exportBackup}>
+            Export backup (.json)
+          </button>
+          <button className="button button-outline import-button" onClick={() => backupRef.current?.click()}>
+            Restore backup
+          </button>
+          <input
+            ref={backupRef}
+            className="visually-hidden"
+            type="file"
+            accept=".json,application/json"
+            onChange={event => void importBackup(event.currentTarget.files?.[0])}
+          />
           <input
             ref={importRef}
             className="visually-hidden"

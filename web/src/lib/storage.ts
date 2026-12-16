@@ -140,3 +140,85 @@ export function readAch(): AchState {
 export function writeAch(state: AchState): void {
   writeJson(ACH_KEY, state);
 }
+
+// --- Whole-library backup (portability) + conflict copies on restore ---
+// Restoring a backup never silently overwrites: a document whose id already
+// exists with different title/content is kept as an explicit conflict copy.
+
+export type LibraryBackup = {
+  app: 'ed-docs';
+  version: 1;
+  exportedAt: string;
+  documents: DocumentRecord[];
+};
+
+export function serializeBackup(documents: DocumentRecord[]): string {
+  const backup: LibraryBackup = {
+    app: 'ed-docs',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    documents,
+  };
+  return JSON.stringify(backup, null, 2);
+}
+
+function isDocumentRecord(value: unknown): value is DocumentRecord {
+  if (!value || typeof value !== 'object') return false;
+  const doc = value as Record<string, unknown>;
+  return typeof doc.id === 'string' && doc.id !== '' &&
+    typeof doc.title === 'string' &&
+    typeof doc.content === 'string' &&
+    typeof doc.updatedAt === 'string';
+}
+
+export function parseBackup(text: string): DocumentRecord[] {
+  const value: unknown = JSON.parse(text);
+  if (!value || typeof value !== 'object') throw new Error('Backup is not a JSON object.');
+  const backup = value as Record<string, unknown>;
+  if (backup.app !== 'ed-docs' || backup.version !== 1 || !Array.isArray(backup.documents)) {
+    throw new Error('Not an ed-docs backup (expected app "ed-docs", version 1).');
+  }
+  if (!backup.documents.every(isDocumentRecord)) {
+    throw new Error('Backup contains a document with an unexpected format.');
+  }
+  return backup.documents as DocumentRecord[];
+}
+
+export type MergeResult = {
+  documents: DocumentRecord[];
+  added: number;
+  skippedIdentical: number;
+  conflictCopies: number;
+};
+
+export function mergeBackup(
+  existing: DocumentRecord[],
+  incoming: DocumentRecord[],
+  makeId: () => string = () => crypto.randomUUID(),
+): MergeResult {
+  const documents = [...existing];
+  const byId = new Map(documents.map(doc => [doc.id, doc]));
+  let added = 0;
+  let skippedIdentical = 0;
+  let conflictCopies = 0;
+  for (const doc of incoming) {
+    const current = byId.get(doc.id);
+    if (!current) {
+      documents.push(doc);
+      byId.set(doc.id, doc);
+      added += 1;
+    } else if (current.title === doc.title && current.content === doc.content) {
+      skippedIdentical += 1;
+    } else {
+      const copy: DocumentRecord = {
+        ...doc,
+        id: makeId(),
+        title: `${doc.title} (conflict copy ${doc.updatedAt.slice(0, 10)})`,
+      };
+      documents.push(copy);
+      byId.set(copy.id, copy);
+      conflictCopies += 1;
+    }
+  }
+  return {documents, added, skippedIdentical, conflictCopies};
+}

@@ -105,9 +105,9 @@ Keine kompilierten Artifacts im Repo – lokal regenerieren.
 
 ### Zukunft – Kein Versprechen, nur Ideen
 
-- Bessere Portability + klare lokale Backups
+- Bessere Portability + klare lokale Backups (Basis da: `Export backup (.json)` / `Restore backup` in der Library; Restore überschreibt nie still, abweichende Docs landen als Conflict Copy daneben)
 - Optionaler, sicherer File Transfer und gehosteter Sync für kleine Nische (erst Gespräche mit echten Kunden)
-- Explizite Conflict Copies + Recovery statt silent overwrite bei offline edits
+- Explizite Conflict Copies + Recovery statt silent overwrite bei offline edits (beim Backup-Restore erledigt; Multi-Tab-Edits fehlen noch)
 - Shared Editing, Comments, reichere Blöcke wenn Core Workflow sich beweist
 
 Jeglicher Sync / Collaboration bleibt optional – lokale Docs + Core Editor sollen immer offline funktionieren.
