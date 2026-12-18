@@ -141,3 +141,29 @@ Jeglicher Sync / Collaboration bleibt optional – lokale Docs + Core Editor sol
 ### Lizenz
 
 GNU GPLv3 – siehe [LICENSE](LICENSE). Ursprünglich MIT 2026, am 11.10.2026 zurück auf original GPL restored.
+
+## 5-minute quickstart
+
+```bash
+git clone https://github.com/danielrosemann/ed-docs.git
+cd ed-docs
+npm install
+npm run dev
+```
+Open the local URL, write Markdown offline-first, export a full backup any time.
+
+## Supported tools and platforms
+
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Markdown](https://img.shields.io/badge/Markdown-000000?style=flat-square&logo=markdown&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=nodedotjs&logoColor=white)
+
+## Resources
+
+- [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+- [Code of conduct](CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md)
+- [Cheat sheet](cheat-sheet.md)
+
+## Star history
+
+[![Star History Chart](https://api.star-history.com/svg?repos=danielrosemann/ed-docs&type=Date)](https://star-history.com/#danielrosemann/ed-docs&Date)
