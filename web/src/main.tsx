@@ -9,8 +9,8 @@ import {
 import {applySubstitute, dispatchCommand, type PendingConfirm} from './editor/commands';
 import {
   clearLibrary, createDocument, mergeBackup, parseBackup, pushSnapshot, pushTape, readAch, readGolf,
-  readLibrary, readSettings, readSnapshots, readTape, serializeBackup, writeAch, writeGolf,
-  writeLibrary, writeSettings,
+  readLibrary, readSettings, readSnapshots, readTape, resolveDocumentSave, serializeBackup, STORAGE_KEY,
+  writeAch, writeGolf, writeLibrary, writeSettings,
   type Settings,
 } from './lib/storage';
 import {clerkEmpty, clerkError, clerkQuitDirty, clerkWrite} from './lib/clerk';
@@ -18,6 +18,7 @@ import {kaChunk, softTick} from './lib/sound';
 import {golfScore, golfVerdict} from './lib/golf';
 import {ACHIEVEMENTS, checkAchievements} from './lib/achievements';
 import {docStats, renderMarkdown} from './lib/markdown';
+import {documentExported} from './lib/telemetry-producer';
 
 type Overlay = null | 'help' | 'tape' | 'achievements' | 'snapshots' | 'preview-help';
 
@@ -139,6 +140,37 @@ function App() {
     }
   };
 
+  // Another tab wrote the library. Adopt it when this tab has no unsaved
+  // edits; when dirty, keep the draft untouched and warn — the save path
+  // turns a real collision into a conflict copy.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== STORAGE_KEY) return;
+      const stored = readLibrary();
+      if (stored.error) return;
+      if (isDirty) {
+        const other = stored.documents.find(document => document.id === activeId);
+        if (!other || other.content !== activeDocument?.content || other.title !== activeDocument?.title) {
+          setStatus('Another tab changed this document. Your unsaved edits are untouched; :w keeps them as a conflict copy.');
+        }
+        return;
+      }
+      setDocuments(stored.documents);
+      const other = stored.documents.find(document => document.id === activeId);
+      if (activeId && other) {
+        setDraftTitle(other.title);
+        setDraft(other.content);
+      } else if (activeId && !other) {
+        setActiveId(null);
+        setStatus('This document was deleted in another tab.');
+        return;
+      }
+      setStatus('Library updated in another tab.');
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [activeDocument, activeId, isDirty]);
+
   const canLeaveEditor = (force = false) => {
     if (force) return true;
     if (!isDirty) return true;
@@ -181,19 +213,35 @@ function App() {
       return false;
     }
     const title = draftTitle.trim() || 'Untitled document';
-    const saved: DocumentRecord = {...activeDocument, title, content: draft, updatedAt: new Date().toISOString()};
-    if (!persist(documents.map(document => document.id === saved.id ? saved : document))) return false;
-    setDraftTitle(title);
-    pushSnapshot(activeId, draft);
+    const edited: DocumentRecord = {...activeDocument, title, content: draft, updatedAt: new Date().toISOString()};
+    // Re-read before writing: if another tab changed this document since we
+    // opened it, our edit becomes a conflict copy instead of overwriting theirs.
+    const stored = readLibrary();
+    if (stored.error) {
+      setFailure('Local data could not be loaded; refusing to overwrite it.');
+      return false;
+    }
+    const resolution = resolveDocumentSave(stored.documents, activeDocument, edited);
+    if (!persist(resolution.documents)) return false;
+    const savedId = resolution.savedId;
+    if (resolution.conflictCopy) {
+      setActiveId(savedId);
+      setDraftTitle(`${title} (conflict copy ${edited.updatedAt.slice(0, 10)})`);
+    } else {
+      setDraftTitle(title);
+    }
+    pushSnapshot(savedId, draft);
     const keys = keysRef.current;
     const cmds = cmdsRef.current;
     const score = golfScore(draft.length, keys, cmds);
-    const prev = readGolf(activeId);
+    const prev = readGolf(savedId);
     const best = Math.max(prev.best, score);
     golfBestRef.current = best;
-    writeGolf(activeId, {keys, commands: cmds, best});
+    writeGolf(savedId, {keys, commands: cmds, best});
     const golfBit = keys > 0 ? ` ⛳ ${score} (best ${best}). ${golfVerdict(score)}` : '';
-    if (draft.trim() === '') setStatus(clerkEmpty(settings));
+    if (resolution.conflictCopy) {
+      setStatus('Another tab changed this document. Your edit was kept as a conflict copy, nothing overwritten.');
+    } else if (draft.trim() === '') setStatus(clerkEmpty(settings));
     else setStatus(`${clerkWrite(lineCount, settings)}${golfBit}`);
     setWriting(true);
     window.setTimeout(() => setWriting(false), 500);
@@ -244,6 +292,7 @@ function App() {
     link.download = `${safeName}.md`;
     link.click();
     URL.revokeObjectURL(url);
+    documentExported('md', blob.size);
     setStatus(`Exported ${safeName}.md`);
   };
 
@@ -1010,6 +1059,7 @@ function App() {
     link.download = `ed-docs-backup-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
+    documentExported('backup-json', blob.size);
     setStatus(`Backup exported (${documents.length} ${documents.length === 1 ? 'document' : 'documents'}).`);
   };
 
