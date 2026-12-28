@@ -1,8 +1,6 @@
-# Telemetrie (opt-in)
+# Telemetry (opt-in)
 
-Gleiches Schema wie infra-pilot und ai-chat-webui. Default aus,
-Aktivierung nur mit ausdruecklichem Opt-in.
+Same schema as the other projects. Default: off.
 
-Erlaubt: Exportformat, Groessen-Bucket, OS-/Editor-Buckets.
-Verboten und technisch gefiltert: Dokumentinhalte, Titel, Pfade,
-URLs, IPs, Hostnames, Usernames, E-Mails, Keys, Tokens, Prompts.
+Allowed: session-duration bucket, feature used, error class.
+Forbidden and filtered: names, document contents, IPs, keys, tokens, paths, URLs.
