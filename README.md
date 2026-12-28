@@ -2,6 +2,10 @@
 
 An offline-first writing workspace for people who like simple documents and explicit commands: Markdown in the browser, with ed/vi habits — `i`, `a`, `Esc`, `:w`, and the occasional `?`.
 
+![ed-docs TUI](docs/screenshots/tui.png)
+
+*The ed-inspired editor, local run.*
+
 No Google Docs, no Microsoft 365, no Notion clone. No account, no server, no cloud sync, no collaboration. Your text lives only in this browser; `:w` writes to `localStorage`, and exporting `.md` is your backup.
 
 **What you need:** Node.js 20+ and npm.
