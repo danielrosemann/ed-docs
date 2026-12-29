@@ -18,7 +18,6 @@ import {kaChunk, softTick} from './lib/sound';
 import {golfScore, golfVerdict} from './lib/golf';
 import {ACHIEVEMENTS, checkAchievements} from './lib/achievements';
 import {docStats, renderMarkdown} from './lib/markdown';
-import {documentExported} from './lib/telemetry-producer';
 
 type Overlay = null | 'help' | 'tape' | 'achievements' | 'snapshots' | 'preview-help';
 
@@ -292,7 +291,6 @@ function App() {
     link.download = `${safeName}.md`;
     link.click();
     URL.revokeObjectURL(url);
-    documentExported('md', blob.size);
     setStatus(`Exported ${safeName}.md`);
   };
 
@@ -1059,7 +1057,6 @@ function App() {
     link.download = `ed-docs-backup-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
-    documentExported('backup-json', blob.size);
     setStatus(`Backup exported (${documents.length} ${documents.length === 1 ? 'document' : 'documents'}).`);
   };
 
