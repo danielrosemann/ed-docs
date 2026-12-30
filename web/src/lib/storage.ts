@@ -222,3 +222,40 @@ export function mergeBackup(
   }
   return {documents, added, skippedIdentical, conflictCopies};
 }
+
+// --- Multi-tab saves: never silently overwrite another tab's edit ---
+// `base` is the version this tab opened, `edited` is what it wants to write,
+// `stored` is what is in localStorage right now. If another tab changed (or
+// deleted) the document since `base`, the edit lands as an explicit conflict
+// copy next to the stored version instead of replacing it.
+
+export type SaveResolution = {
+  documents: DocumentRecord[];
+  savedId: string;
+  conflictCopy: boolean;
+};
+
+export function resolveDocumentSave(
+  stored: DocumentRecord[],
+  base: DocumentRecord,
+  edited: DocumentRecord,
+  makeId: () => string = () => crypto.randomUUID(),
+): SaveResolution {
+  const current = stored.find(doc => doc.id === base.id);
+  if (current && current.title === edited.title && current.content === edited.content) {
+    return {documents: stored, savedId: current.id, conflictCopy: false};
+  }
+  if (current && current.title === base.title && current.content === base.content) {
+    return {
+      documents: stored.map(doc => doc.id === edited.id ? edited : doc),
+      savedId: edited.id,
+      conflictCopy: false,
+    };
+  }
+  const copy: DocumentRecord = {
+    ...edited,
+    id: makeId(),
+    title: `${edited.title} (conflict copy ${edited.updatedAt.slice(0, 10)})`,
+  };
+  return {documents: [...stored, copy], savedId: copy.id, conflictCopy: true};
+}
