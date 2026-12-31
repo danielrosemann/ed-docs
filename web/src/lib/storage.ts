@@ -247,8 +247,8 @@ export function resolveDocumentSave(
   }
   if (current && current.title === base.title && current.content === base.content) {
     return {
-      documents: stored.map(doc => doc.id === edited.id ? edited : doc),
-      savedId: edited.id,
+      documents: stored.map(doc => doc.id === base.id ? {...edited, id: base.id} : doc),
+      savedId: base.id,
       conflictCopy: false,
     };
   }
