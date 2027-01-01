@@ -141,3 +141,8 @@ Jeglicher Sync / Collaboration bleibt optional – lokale Docs + Core Editor sol
 ### Lizenz
 
 GNU GPLv3 – siehe [LICENSE](LICENSE). Ursprünglich MIT 2026, am 11.10.2026 zurück auf original GPL restored.
+
+---
+
+Built by Daniel Rosemann near Frankfurt. Issues and PRs welcome.
+Voluntary support only, no SLAs. — Daniel
