@@ -140,7 +140,7 @@ Jeglicher Sync / Collaboration bleibt optional – lokale Docs + Core Editor sol
 
 ### Lizenz
 
-GNU GPLv3 – siehe [LICENSE](LICENSE). Ursprünglich MIT 2026, am 11.10.2026 zurück auf original GPL restored.
+GNU GPLv3 – siehe [COPYING](COPYING). Ursprünglich MIT 2026, am 11.10.2026 zurück auf original GPL restored.
 
 ---
 
